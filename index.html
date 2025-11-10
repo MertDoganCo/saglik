@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <!-- Chosen Palette: Warm Neutrals (Beige, Soft Terracotta, Olive Green) -->
+    <!-- Application Structure Plan: Tek sayfalık, sekmeli bir gösterge paneli tasarımı. Bu yapı, pazar analizinin (SWOT, Rakipler, Pazar) belirgin ve derin bölümleri olduğu için uzun bir kaydırma sayfasından daha iyidir. Üst gezinme çubuğundaki ('Ana Göstergeler', 'SWOT Analizi', 'Rakip Analizi', 'Pazar Potansiyeli') sekmeler ana içerik alanını kontrol edecektir. Bu, kullanıcının bağlamı kaybetmeden analiz bölümleri arasında hızla geçiş yapmasını sağlar. Başlangıç görünümü ('Ana Göstergeler'), üst düzey bir özet ve kilit pazar segmenti grafiğini sunarak kullanıcının ilgisini çeker. Etkileşimler, içerik bölümlerini değiştirmek için sekmelere tıklamaya ve araç ipuçları için grafik öğelerinin üzerine gelmeye odaklanacaktır. Bu yapı mantıklı, kullanıcı dostu ve bir iş analistinin bu verileri nasıl tüketmek isteyeceğini yansıtır—bölüm bölüm. -->
+    <!-- Visualization & Content Choices: 
+        1. Pazar Segmentleri: 
+           - Bilgi: İzmir'deki tahmini sağlıklı gıda pazarı segmentleri.
+           - Hedef: Bilgilendirmek.
+           - Görselleştirme: Halka Grafik (Doughnut Chart).
+           - Etkileşim: Segment adını ve yüzdesini gösteren araç ipuçları için üzerine gelme.
+           - Gerekçe: Pazar segmentasyonu için parçadan bütüne ilişkisini göstermek için bir halka grafik mükemmeldir.
+           - Kütüphane/Yöntem: Chart.js (Canvas).
+        2. SWOT Analizi:
+           - Bilgi: Güçlü Yönler, Zayıf Yönler, Fırsatlar, Tehditler.
+           - Hedef: Organize etmek ve bilgilendirmek.
+           - Görselleştirme: 2x2 Izgara (HTML/Tailwind). Her hücre (G, Z, F, T) stilize edilmiş bir kart içinde liste halinde olacak.
+           - Etkileşim: Statik analiz olduğu için etkileşime gerek yok. Net sunum anahtardır.
+           - Gerekçe: Bu, bir SWOT'u sunmanın klasik, evrensel olarak anlaşılan yoludur.
+           - Kütüphane/Yöntem: HTML/Tailwind.
+        3. Rakip Analizi:
+           - Bilgi: Kilit rakipler, avantajları/dezavantajları ve hizmet modelleri.
+           - Hedef: Karşılaştırmak.
+           - Görselleştirme: Duyarlı bir kart ızgarası (HTML/Tailwind grid). Her rakip, açıklamaları, modelleri ve artı/eksi yönlerini içeren bir kart alır.
+           - Gerekçe: Kartlar, ayrık bilgi parçalarının temiz ve duyarlı bir şekilde sunulmasını sağlar.
+           - Kütüphane/Yöntem: HTML/Tailwind.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İzmir Sağlıklı Beslenme Pazarı - Stratejik Rapor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFDFD;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom-width: 4px;
+            border-color: transparent;
+        }
+        .nav-button.active {
+            border-color: #3A5A40;
+            color: #3A5A40;
+        }
+        .nav-button:not(.active):hover {
+            border-color: #E0E0E0;
+            color: #555;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .swot-card {
+            border-left-width: 6px;
+            border-radius: 8px;
+        }
+        .swot-card h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .swot-card ul {
+            list-style-position: inside;
+            padding-left: 0.5rem;
+        }
+        .swot-card ul li {
+            margin-bottom: 0.5rem;
+            position: relative;
+            padding-left: 1.75rem;
+        }
+        .swot-card ul li::before {
+            content: '✔';
+            position: absolute;
+            left: 0;
+            font-weight: 900;
+        }
+        .swot-g { border-color: #4CAF50; background-color: #F1F9F1; }
+        .swot-g h3 { color: #2E7D32; }
+        .swot-g ul li::before { color: #4CAF50; }
+
+        .swot-z { border-color: #F44336; background-color: #FFF3F2; }
+        .swot-z h3 { color: #C62828; }
+        .swot-z ul li::before { content: '✖'; color: #F44336; }
+
+        .swot-f { border-color: #2196F3; background-color: #F0F7FF; }
+        .swot-f h3 { color: #1565C0; }
+        .swot-f ul li::before { content: '🚀'; color: #2196F3; }
+
+        .swot-t { border-color: #FFC107; background-color: #FFFBF0; }
+        .swot-t h3 { color: #FFA000; }
+        .swot-t ul li::before { content: '⚠️'; color: #FFC107; }
+
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#3A5A40] mb-2">İzmir Sağlıklı Beslenme Pazarı</h1>
+            <p class="text-lg text-gray-600">Markanız İçin Stratejik Analiz ve Pazar Raporu</p>
+        </header>
+
+        <nav class="flex justify-center space-x-2 sm:space-x-4 md:space-x-6 mb-10 border-b border-gray-200">
+            <button class="nav-button active font-semibold text-gray-500 py-3 px-4 text-sm md:text-base" data-tab="summary">
+                Ana Göstergeler
+            </button>
+            <button class="nav-button font-semibold text-gray-500 py-3 px-4 text-sm md:text-base" data-tab="swot">
+                SWOT Analizi
+            </button>
+            <button class="nav-button font-semibold text-gray-500 py-3 px-4 text-sm md:text-base" data-tab="competitors">
+                Rakip Analizi
+            </button>
+            <button class="nav-button font-semibold text-gray-500 py-3 px-4 text-sm md:text-base" data-tab="potential">
+                Pazar Potansiyeli
+            </button>
+        </nav>
+
+        <main>
+            <!-- Bölüm 1: Ana Göstergeler -->
+            <section id="summary" class="tab-content active">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Genel Bakış ve Pazar Segmentasyonu</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">
+                        Bu bölüm, İzmir'deki sağlıklı gıda pazarının temel dinamiklerine ve ana müşteri segmentlerine odaklanmaktadır. Pazar, özellikle pandemi sonrası artan sağlık bilinciyle hızla büyümektedir. Kişiselleştirilmiş hizmet ve dijital varlık, bu pazarda başarı için kritik öneme sahiptir.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                        <h3 class="text-xl font-bold text-[#3A5A40] mb-4">Temel Çıkarımlar</h3>
+                        <ul class="space-y-3 text-gray-700">
+                            <li class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2 mt-1">✓</span>
+                                <strong>Yükselen Talep:</strong> İzmir'deki tüketiciler, özellikle 25-45 yaş arası profesyoneller, sağlıklı ve pratik yemek çözümlerine yüksek talep göstermektedir.
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2 mt-1">✓</span>
+                                <strong>Kişiselleştirme Fark Yaratır:</strong> Sizin "bire bir ilgi" modeliniz, genel platformların (Yemeksepeti vb.) sunamadığı önemli bir rekabet avantajıdır.
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2 mt-1">✓</span>
+                                <strong>Dijital+Yerel Gücü:</strong> Güçlü bir sosyal medya ve web varlığı ile yerel bir restoranın operasyonel gücünü birleştirmek, pazarda hızla yer edinmenizi sağlayabilir.
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2 mt-1">✓</span>
+                                <strong>Niş Odaklı Fırsat:</strong> Vegan, glütensiz, keto gibi özel diyetlere yönelik kişiselleştirilmiş paketler, yüksek kârlı bir alt segmenttir.
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                        <h3 class="text-xl font-bold text-center text-[#3A5A40] mb-4">İzmir Pazar Segmentleri (Tahmini)</h3>
+                        <div class="chart-container">
+                            <canvas id="marketSegmentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bölüm 2: SWOT Analizi -->
+            <section id="swot" class="tab-content">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">SWOT Analizi</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">
+                        Bu analiz, markanızın içsel güçlü ve zayıf yönlerini, dışsal fırsatlar ve tehditlerle birlikte değerlendirir. Stratejinizi bu dört temel bileşen üzerine kurmalısınız.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="swot-card swot-g p-6">
+                        <h3>Güçlü Yönler (Strengths)</h3>
+                        <ul class="mt-4 space-y-2">
+                            <li><strong>Kişiselleştirilmiş Hizmet:</strong> "Bire bir ilgi" vaadi, yüksek müşteri sadakati ve algılanan değer yaratır.</li>
+                            <li><strong>Yerel Odak (İzmir):</strong> Lojistik avantaj, taze Ege ürünlerine erişim ve güçlü yerel marka kimliği oluşturma fırsatı.</li>
+                            <li><strong>Restoran Ortaklığı:</strong> Düşük başlangıç sermayesi, hazır mutfak ve tedarik zinciri altyapısı.</li>
+                            <li><strong>Hibrit Model:</strong> İçerik (tarif) ve ürün (yemek) satışı bir arada; bu, bir komünite oluşturur ve güveni artırır.</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="swot-card swot-z p-6">
+                        <h3>Zayıf Yönler (Weaknesses)</h3>
+                        <ul class="mt-4 space-y-2">
+                            <li><strong>Yeni Marka Bilinirliği:</strong> Pazara yeni giriş yapmanın getirdiği sıfırdan marka oluşturma zorunluluğu.</li>
+                            <li><strong>Restorana Bağımlılık:</strong> Partner restoranın kalite standartlarındaki düşüşler veya fiyat politikaları doğrudan sizi etkiler.</li>
+                            <li><strong>Ölçeklenebilirlik Zorluğu:</strong> "Bire bir ilgi" modeli, müşteri sayısı arttıkça sürdürülmesi zor ve maliyetli hale gelebilir.</li>
+                            <li><strong>Lojistik Yönetimi:</strong> Teslimat operasyonlarını (özellikle sıcak/soğuk zincir) yönetmek karmaşıktır.</li>
+                        </ul>
+                    </div>
+
+                    <div class="swot-card swot-f p-6">
+                        <h3>Fırsatlar (Opportunities)</h3>
+                        <ul class="mt-4 space-y-2">
+                            <li><strong>Artan Sağlık Bilinci:</strong> Tüketicilerin sağlıklı beslenmeye olan ilgisinin sürekli artması.</li>
+                            <li><strong>Niş Pazarlar:</strong> Vegan, glütensiz, ketojenik, sporcu beslenmesi gibi özel diyetlere odaklanma.</li>
+                            <li><strong>Kurumsal İşbirlikleri:</strong> İzmir'deki teknoparklara, ofislere ve plazalara toplu sağlıklı öğle yemeği paketleri sunma.</li>
+                            <li><strong>E-ticaret:</strong> Markalı sağlıklı ürünler (granola, soslar, atıştırmalıklar) satarak gelir çeşitliliği yaratma.</li>
+                        </ul>
+                    </div>
+
+                    <div class="swot-card swot-t p-6">
+                        <h3>Tehditler (Threats)</h3>
+                        <ul class="mt-4 space-y-2">
+                            <li><strong>Yoğun Rekabet (Platformlar):</strong> Yemeksepeti, Getir, Trendyol Yemek gibi dev platformların fiyat ve hız baskısı.</li>
+                            <li><strong>Yüksek Girdi Maliyetleri:</strong> Gıda, enerji ve ambalaj maliyetlerindeki sürekli artışlar kâr marjlarını ciddi şekilde zorlamaktadır.</li>
+            
+                            <li><strong>Taklit Edilebilirlik:</strong> Başarılı "kişiselleştirilmiş" modelinizin, daha büyük bütçeli rakipler veya mevcut partneriniz tarafından kopyalanma riski.</li>
+                            <li><strong>Tedarik Zinciri İstikrarı:</strong> Kaliteli ve taze ürünlerin sürekli tedariğindeki olası aksaklıklar.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bölüm 3: Rakip Analizi -->
+            <section id="competitors" class="tab-content">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Rakip Analizi</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">
+                        Pazarda hem doğrudan hem de dolaylı rakipler bulunmaktadır. Modeliniz, bu rakiplerin zayıf yönlerini hedef almalıdır. İşte İzmir pazarındaki temel rakip kategorileri:
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="border border-gray-200 bg-white rounded-lg shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-[#588157] mb-3">Kategori 1: Büyük Platformlar</h3>
+                        <p class="text-gray-600 mb-4 flex-grow">Örn: Yemeksepeti (Sağlıklı Mutfaklar), GetirYemek, Trendyol Yemek</p>
+                        
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Model:</strong> Pazar yeri. Çok fazla seçeneği listelerler.
+                        </div>
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Güçlü Yönleri:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Devasa kullanıcı kitlesi ve marka bilinirliği.</li>
+                                <li>Gelişmiş lojistik ve ödeme altyapısı.</li>
+                                <li>Sürekli promosyon ve indirim gücü.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <strong class="block text-gray-700 mb-1">Zayıf Yönleri / Sizin Fırsatınız:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Kişiselleştirme sıfır. Hizmet gayri şahsidir.</li>
+                                <li>Marka sadakati yerine platform sadakati vardır.</li>
+                                <li>Kalite standardizasyonu yoktur; "sağlıklı" filtresi güvenilmez olabilir.</li>
+                                <li><strong>Sizin modelinizdeki "bire bir ilgi" burada hiç yok.</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="border border-gray-200 bg-white rounded-lg shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-[#588157] mb-3">Kategori 2: Ulusal Diyet Paket Servisleri</h3>
+                        <p class="text-gray-600 mb-4 flex-grow">Örn: Rafinera, Juico, Fit Cini (İzmir'e gönderim yapanlar)</p>
+                        
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Model:</strong> Abonelik bazlı, günlük veya haftalık diyet paketleri.
+                        </div>
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Güçlü Yönleri:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Sistemleri oturmuş, profesyonel diyetisyen desteği.</li>
+                                <li>Net kalori ve makro hesabı sunarlar.</li>
+                                <li>"Paket" algısı (kolaylık) güçlüdür.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <strong class="block text-gray-700 mb-1">Zayıf Yönleri / Sizin Fırsatınız:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Genellikle esnek değillerdir (menü zor değişir).</li>
+                                <li>İstanbul merkezli oldukları için "yerel" ve "taze" algıları İzmir'de daha zayıftır.</li>
+                                <li>"Bire bir ilgi" yerine standart diyetisyen formu sunarlar.</li>
+                                <li><strong>Sizin "taze İzmir ürünü" ve "esnek kişiselleştirme" şansınız yüksek.</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="border border-gray-200 bg-white rounded-lg shadow-lg p-6 flex flex-col">
+                        <h3 class="text-xl font-bold text-[#588157] mb-3">Kategori 3: Yerel Sağlıklı Restoranlar</h3>
+                        <p class="text-gray-600 mb-4 flex-grow">Örn: Yaya Raw, Mavra, Rise and Shine (ve partneriniz)</p>
+                        
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Model:</strong> Fiziksel mekan + paket servis (genellikle platformlar üzerinden).
+                        </div>
+                        <div class="mb-4">
+                            <strong class="block text-gray-700 mb-1">Güçlü Yönleri:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Güçlü yerel takipçi kitlesi.</li>
+                                <li>Yüksek "tazelik" ve "kalite" algısı.</li>
+                                <li>Fiziksel mekan sayesinde marka deneyimi sunarlar.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <strong class="block text-gray-700 mb-1">Zayıf Yönleri / Sizin Fırsatınız:</strong>
+                            <ul class="list-disc list-inside text-gray-600 text-sm">
+                                <li>Genellikle teknoloji ve kişiselleştirilmiş çevrimiçi hizmet altyapıları zayıftır.</li>
+                                <li>Siparişleri tek tek alırlar, "bire bir takip" ve danışmanlık sunmazlar.</li>
+                                <li><strong>Siz, bu restoranların operasyonel gücünü, bir teknoloji ve hizmet markasıyla birleştiriyorsunuz.</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Bölüm 4: Pazar Potansiyeli ve Hedef Kitle -->
+            <section id="potential" class="tab-content">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Pazar Potansiyeli ve Hedef Kitle</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">
+                        İzmir pazarı, demografik yapısı ve yaşam tarzı nedeniyle sağlıklı beslenme girişimleri için büyük bir potansiyel barındırmaktadır. Başarınız, doğru hedef kitleye "bire bir" değer önerinizi ulaştırabilmenize bağlıdır.
+                    </p>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-[#3A5A40]">
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">Potansiyel Büyüme Alanları</h3>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>Kurumsal Abonelikler:</strong> İzmir'deki (örn: Bornova, Bayraklı) ofis ve teknoloji şirketlerine yönelik "sağlıklı ofis yemeği" paketleri büyük bir fırsattır. Kişiselleştirme burada "şirkete özel" menüler şeklinde olabilir.</li>
+                            <li><strong>Özel Diyet Nişleri:</strong> Sadece "sağlıklı" değil, "spesifik olarak sağlıklı" (örn: glütensiz, vegan, diyabetik) talepler artmaktadır. "Bire bir" modeliniz bu nişlere mükemmel uyum sağlar.</li>
+                            <li><strong>İçerik (Tarif) Satışı ve Atölyeler:</strong> Web sitenizdeki tarifleri bir "premium içerik" modeliyle veya online/fiziksel atölyelerle (partner restoranın mekanını kullanarak) birleştirerek ek gelir kapısı yaratabilirsiniz.</li>
+                        </ul>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2 text-center pt-4">Ana Hedef Kitle Personaları</h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                            <h4 class="text-lg font-bold text-[#588157]">Persona 1: Meşgul Profesyonel (Aslı, 32)</h4>
+                            <p class="text-sm text-gray-600 mb-3">Bayraklı'da bir ajansta çalışıyor.</p>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1">
+                                <li><strong>İhtiyacı:</strong> Pratik, sağlıklı ve enerji verici öğle yemeği. Akşam için de hafif bir seçenek.</li>
+                                <li><strong>Acı Noktası:</strong> Yemeksepeti'nden sürekli aynı salatayı söylemekten sıkıldı, ne yiyeceğini düşünecek vakti yok.</li>
+                                <li><strong>Sizin Değer Öneriniz:</strong> "Aslı Hanım, bu haftaki yoğun temponuz için size özel A ve B menülerini hazırladık. Hangisini tercih edersiniz?" <strong>(Kişiselleştirilmiş Kolaylık)</strong></li>
+                            </ul>
+                        </div>
+                        <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                            <h4 class="text-lg font-bold text-[#588157]">Persona 2: Fitness Meraklısı (Can, 28)</h4>
+                            <p class="text-sm text-gray-600 mb-3">Mavişehir'deki bir spor salonuna düzenli gidiyor.</p>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1">
+                                <li><strong>İhtiyacı:</strong> Antrenman sonrası yüksek proteinli, temiz içerikli yemek. Makro değerlerini bilmek istiyor.</li>
+                                <li><strong>Acı Noktası:</strong> Dışarıdan yediği "fit" menülerin içeriğine tam güvenemiyor, evde hazırlamak zor geliyor.</li>
+                                <li><strong>Sizin Değer Öneriniz:</strong> "Can Bey, bu haftaki antrenman programınıza göre protein ağırlıklı menünüzü hazırladık. Makro dökümü e-postanızda." <strong>(Güvenilir Performans Desteği)</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const tabs = document.querySelectorAll('.nav-button');
+            const contents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    
+                    tabs.forEach(item => item.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    const targetId = tab.getAttribute('data-tab');
+                    
+                    contents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === targetId) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+
+            const ctx = document.getElementById('marketSegmentChart').getContext('2d');
+            const marketSegmentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Meşgul Profesyoneller', 'Fitness Meraklıları', 'Özel Diyet İhtiyaçları (Vegan, G-Free vb.)', 'Sağlıklı Aileler ve Diğer'],
+                    datasets: [{
+                        label: 'Pazar Segmenti',
+                        data: [40, 25, 20, 15],
+                        backgroundColor: [
+                            '#3A5A40', 
+                            '#588157', 
+                            '#A3B18A', 
+                            '#DAD7CD'  
+                        ],
+                        borderColor: '#FDFDFD',
+                        borderWidth: 3,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: 'Inter',
+                                    size: 12
+                                },
+                                boxWidth: 15,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: '#333',
+                            titleFont: {
+                                family: 'Inter',
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                family: 'Inter',
+                                size: 12
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+        });
+    </script>
+
+</body>
+</html>
